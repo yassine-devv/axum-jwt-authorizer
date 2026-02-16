@@ -1,0 +1,20 @@
+[package]
+name = "rust-offline-oauth2"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+axum = "0.7.9"
+base64 = "0.22.1"
+exitfailure = "0.5.1"
+futures-util = "0.3.31"
+http = "1.4.0"
+jsonwebtoken = { version = "10.3.0", features = ["rust_crypto"] }
+regex = "1.12.3"
+reqwest = { version = "0.13.1", features = ["json"] }
+serde = "1.0.228"
+serde_derive = "1.0.228"
+serde_json = "1.0.149"
+thiserror = "2.0.18"
+tokio = { version = "1.49.0", features = ["full"] }
+tower = { version = "0.5.3", features = ["full"] }
