@@ -4,7 +4,8 @@ use axum::{
     response::{IntoResponse, Response},
 };
 use futures_util::future::BoxFuture;
-use http::StatusCode;
+use http::{StatusCode, header::AUTHORIZATION};
+use log::{error, info};
 use models::{Jwks, ValidationArgs};
 use tower::{Layer, Service};
 use utils::{get_and_validate_jwt, get_jwk, get_jwt_header, handle_api_resp, make_api_call};
@@ -67,7 +68,7 @@ where
             //extract the authorization header from request
             let auth_header = req
                 .headers()
-                .get("authorization")
+                .get(AUTHORIZATION)
                 .and_then(|v| v.to_str().ok());
 
             let jwt_token = match get_and_validate_jwt(auth_header) {
@@ -92,7 +93,7 @@ where
             let jwk = match jwk {
                 Ok(jwk) => jwk,
                 Err(e) => {
-                    eprintln!("DEBUG ERROR: {}", e);
+                    error!("Failed to get JWK: {}", e);
                     return Ok(Response::builder()
                         .status(StatusCode::BAD_REQUEST)
                         .body(Body::from("No JWK was found"))
@@ -103,8 +104,7 @@ where
             let validation_args = match ValidationArgs::new(jwt_token.to_string(), &jwk) {
                 Ok(args) => args,
                 Err(e) => {
-                    eprintln!("Errore creazione validation args: {}", e);
-                    // Se errore, ritorna subito la risposta di errore
+                    error!("Error while creating validation arguments: {e:?}");
                     return Ok(Response::builder()
                         .status(StatusCode::BAD_REQUEST)
                         .body(Body::empty())
@@ -114,12 +114,11 @@ where
 
             match validation_args.validate() {
                 Ok(jwt_payload) => {
-                    println!("{jwt_payload:?}");
+                    info!("{jwt_payload:#?}");
                     let res = inner.call(req).await?;
                     Ok(res)
                 }
                 Err(_) => {
-                    //error handling jwt refused
                     let response = StatusCode::UNAUTHORIZED.into_response();
                     Ok(response)
                 }

@@ -10,6 +10,7 @@ exitfailure = "0.5.1"
 futures-util = "0.3.31"
 http = "1.4.0"
 jsonwebtoken = { version = "10.3.0", features = ["rust_crypto"] }
+log = "0.4.29"
 regex = "1.12.3"
 reqwest = { version = "0.13.1", features = ["json"] }
 serde = "1.0.228"

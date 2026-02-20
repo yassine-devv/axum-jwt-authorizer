@@ -1,6 +1,7 @@
 use std::{collections::HashMap, str::FromStr};
 
 use jsonwebtoken::{Algorithm, DecodingKey, Validation};
+use log::error;
 use serde::{Deserialize, Serialize};
 
 use crate::errors::{JwkError, JwtTokenVerifyError};
@@ -16,15 +17,6 @@ pub struct OpenIdConfiguration {
     pub jwks_uri: String,
     pub check_session_iframe: String,
 }
-
-// #[derive(Debug, Serialize, Deserialize)]
-// pub struct Jwk {
-//     pub kid: Option<String>,
-//     pub kty: Jwk,
-//     pub alg: Algorithm,
-//     pub r#use: Option<String>,
-//     pub x5c: Option<Vec<String>>,
-// }
 
 #[derive(Debug, Serialize, Deserialize)]
 pub struct Jwks {
@@ -103,8 +95,7 @@ impl ValidationArgs {
         let algorithm =
             Algorithm::from_str(&jwk.alg).map_err(|_| JwkError::UnsupportedAlgorithm)?;
 
-        let mut validation_config = Validation::new(algorithm);
-        validation_config.validate_aud = false;
+        let validation_config = Validation::new(algorithm);
 
         let decoding_key = ValidationArgs::get_decoding_key(jwk.x5c.clone())?;
 
@@ -129,7 +120,7 @@ impl ValidationArgs {
         match DecodingKey::from_rsa_pem(cert_bytes) {
             Ok(key) => return Ok(key),
             Err(e) => {
-                eprintln!("ERROR: {}", e);
+                error!("Invalid decoding key: {}", e);
                 Err(JwkError::InvalidKey)
             }
         }
@@ -140,7 +131,7 @@ impl ValidationArgs {
             .map(|token_data| token_data.claims)
             .map_err(|e| {
                 let err = JwtTokenVerifyError::JwtValidationFailed(e);
-                eprintln!("{}", err);
+                error!("Validation failed: {}", err);
                 err
             })
     }
